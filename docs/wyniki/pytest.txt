@@ -1,0 +1,105 @@
+# pytest -v -s --cov=app --cov-report=term-missing  (2026-12-12, Python 3.13.18)
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 
+rootdir: .
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.15.1, cov-7.1.0
+collecting ... collected 74 items
+
+tests/test_api.py::test_health_is_public PASSED
+tests/test_api.py::test_endpoints_need_token[post-/api/sync] PASSED
+tests/test_api.py::test_endpoints_need_token[get-/api/stats] PASSED
+tests/test_api.py::test_endpoints_need_token[post-/api/offer/check] PASSED
+tests/test_api.py::test_endpoints_need_token[get-/api/settings] PASSED
+tests/test_api.py::test_endpoints_need_token[put-/api/settings] PASSED
+tests/test_api.py::test_token_without_bearer_prefix_rejected PASSED
+tests/test_api.py::test_sync_and_dashboard PASSED
+tests/test_api.py::test_ride_row_has_grade PASSED
+tests/test_api.py::test_sync_is_idempotent PASSED
+tests/test_api.py::test_shift_end_sent_later PASSED
+tests/test_api.py::test_resent_shift_without_end_keeps_end PASSED
+tests/test_api.py::test_cancelled_ride_has_no_revenue PASSED
+tests/test_api.py::test_daily_series_and_range PASSED
+tests/test_api.py::test_empty_range PASSED
+tests/test_api.py::test_stats_default_range_works PASSED
+tests/test_api.py::test_stats_bad_range PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch0] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch1] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch2] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch3] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch4] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch5] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch6] PASSED
+tests/test_api.py::test_sync_rejects_bad_data[patch7] PASSED
+tests/test_api.py::test_sync_batch_limit PASSED
+tests/test_api.py::test_bad_batch_saves_nothing PASSED
+tests/test_api.py::test_offer_check PASSED
+tests/test_api.py::test_offer_check_rejects_bad_input[body0] PASSED
+tests/test_api.py::test_offer_check_rejects_bad_input[body1] PASSED
+tests/test_api.py::test_offer_check_rejects_bad_input[body2] PASSED
+tests/test_api.py::test_offer_check_rejects_bad_input[body3] PASSED
+tests/test_api.py::test_offer_check_rejects_bad_input[body4] PASSED
+tests/test_api.py::test_settings_change_affects_offer PASSED
+tests/test_api.py::test_settings_validation[values0] PASSED
+tests/test_api.py::test_settings_validation[values1] PASSED
+tests/test_api.py::test_settings_validation[values2] PASSED
+tests/test_api.py::test_settings_validation[values3] PASSED
+tests/test_api.py::test_settings_validation[values4] PASSED
+tests/test_api.py::test_dashboard_page_served PASSED
+tests/test_performance.py::test_sync_batch_time 
+sync 10 000 punktów: 72 ms
+PASSED
+tests/test_performance.py::test_dashboard_month_time 
+dashboard 30 dni: mediana 832 ms, max 866 ms
+PASSED
+tests/test_performance.py::test_offer_check_p95 
+ocena oferty: p95 2.8 ms
+PASSED
+tests/test_profit.py::test_cost_per_km_default PASSED
+tests/test_profit.py::test_offer_example_from_docs PASSED
+tests/test_profit.py::test_per_km_boundaries[15.0-green] PASSED
+tests/test_profit.py::test_per_km_boundaries[14.99-yellow] PASSED
+tests/test_profit.py::test_per_km_boundaries[11.0-yellow] PASSED
+tests/test_profit.py::test_per_km_boundaries[10.99-red] PASSED
+tests/test_profit.py::test_per_km_boundaries[0.0-red] PASSED
+tests/test_profit.py::test_per_hour_boundaries[20-green] PASSED
+tests/test_profit.py::test_per_hour_boundaries[21-yellow] PASSED
+tests/test_profit.py::test_per_hour_boundaries[30-yellow] PASSED
+tests/test_profit.py::test_per_hour_boundaries[31-red] PASSED
+tests/test_profit.py::test_without_time_only_km_counts PASSED
+tests/test_profit.py::test_zero_km_ride PASSED
+tests/test_profit.py::test_negative_input_rejected[args0] PASSED
+tests/test_profit.py::test_negative_input_rejected[args1] PASSED
+tests/test_profit.py::test_negative_input_rejected[args2] PASSED
+tests/test_profit.py::test_negative_offer_km_rejected PASSED
+tests/test_profit.py::test_grade_helpers PASSED
+tests/test_profit.py::test_as_dict_rounds_to_grosze PASSED
+tests/test_tracking.py::test_haversine_warszawa_krakow PASSED
+tests/test_tracking.py::test_haversine_same_point_is_zero PASSED
+tests/test_tracking.py::test_straight_drive_km_within_2_percent PASSED
+tests/test_tracking.py::test_inaccurate_fixes_are_ignored PASSED
+tests/test_tracking.py::test_single_gps_jump_is_ignored PASSED
+tests/test_tracking.py::test_wrong_first_fix_is_dropped_after_a_few_jumps PASSED
+tests/test_tracking.py::test_parked_car_jitter_gives_no_km PASSED
+tests/test_tracking.py::test_duplicate_and_out_of_order_fixes_do_not_add_km PASSED
+tests/test_tracking.py::test_phase_split_matches_scenario PASSED
+tests/test_tracking.py::test_ride_cancelled_before_start_has_only_pickup PASSED
+tests/test_tracking.py::test_open_ride_ends_with_shift PASSED
+tests/test_tracking.py::test_no_points_no_km PASSED
+
+----- generated xml file: docs/wyniki/junit.xml -----
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name              Stmts   Miss  Cover   Missing
+-----------------------------------------------
+app/__init__.py       0      0   100%
+app/db.py            42      2    95%   104-105
+app/main.py         130      3    98%   29-31
+app/profit.py        49      0   100%
+app/stats.py         76      0   100%
+app/tracking.py      69      0   100%
+-----------------------------------------------
+TOTAL               366      5    99%
+============================== 74 passed in 8.86s ==============================

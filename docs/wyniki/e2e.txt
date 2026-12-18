@@ -1,0 +1,8 @@
+# python scripts/e2e_check.py (Chrome, dane z scripts/demo_data.py)
+OK   M1 zły token | Zły token
+OK   M2 logowanie | 9 kafelków
+OK   M3 zakres 30 dni | 10 słupków
+OK   M4 ocena oferty | nie opłaca się  Zysk 13,25 zł (koszt 10,75 zł za 16,0 km, dojazd liczony w obie strony) 0,83 zł/km · 23 zł/h
+OK   M5 złe progi | próg czerwony zł/km wyższy niż zielony
+OK   M6 wylogowanie | 
+OK   M7 brak błędów JS | []

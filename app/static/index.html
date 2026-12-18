@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UberTrack – dashboard</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --surface: #ffffff; --text: #191919; --muted: #666666; --line: #e3e3e0;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894;
+    --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111111; --surface: #191919; --text: #efefef; --muted: #9c9c9c; --line: #2c2c2c;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+           padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input, button, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+                          background: var(--surface); color: var(--text); }
+  input[type=number] { width: 90px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
+  .muted { color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile .label { color: var(--muted); font-size: 13px; }
+  .tile .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tile.hero .value { font-size: 26px; }
+  .chart { position: relative; height: 200px; display: flex; align-items: stretch; gap: 2px;
+           border-bottom: 1px solid var(--line); }
+  .chart .col { flex: 1; position: relative; }
+  .chart .bar { position: absolute; left: 15%; right: 15%; background: var(--s1); }
+  .chart .bar.pos { border-radius: 4px 4px 0 0; }
+  .chart .bar.neg { border-radius: 0 0 4px 4px; opacity: .55; }
+  .chart .col:hover .bar { filter: brightness(1.15); }
+  .zero { position: absolute; left: 0; right: 0; border-top: 1px solid var(--muted); }
+  .xlabels { display: flex; gap: 2px; font-size: 11px; color: var(--muted); }
+  .xlabels span { flex: 1; text-align: center; overflow: hidden; white-space: nowrap; }
+  #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 6px 8px;
+         border-radius: 6px; font-size: 13px; display: none; z-index: 10; white-space: nowrap; }
+  .stack { display: flex; height: 22px; gap: 2px; }
+  .stack div { border-radius: 4px; min-width: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; font-size: 13px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: 13px;
+           border: 1px solid currentColor; }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .green { color: var(--good); } .yellow { color: #b07a00; } .red { color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .yellow { color: var(--warn); } }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .form { display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; justify-content: start; }
+  #msg { color: var(--bad); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UberTrack</h1>
+  <div class="row" id="login">
+    <input id="token" type="password" placeholder="token API" autocomplete="off">
+    <button class="primary" id="saveToken">Zaloguj</button>
+  </div>
+  <div class="row hidden" id="range">
+    <label>od <input type="date" id="from"></label>
+    <label>do <input type="date" id="to"></label>
+    <button data-days="7">7 dni</button>
+    <button data-days="30">30 dni</button>
+    <button id="logout" title="Usuń token z przeglądarki">Wyloguj</button>
+  </div>
+</header>
+<div id="tip"></div>
+
+<main>
+  <div id="msg"></div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card">
+    <h2>Zysk dzienny (po kosztach paliwa i zużycia auta)</h2>
+    <div class="chart" id="chart"></div>
+    <div class="xlabels" id="xlabels"></div>
+    <p class="muted" id="chartEmpty">Brak zmian w wybranym okresie.</p>
+  </section>
+
+  <section class="card">
+    <h2>Kilometry wg fazy</h2>
+    <div class="stack" id="stack"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card">
+    <h2>Kursy</h2>
+    <table>
+      <thead><tr><th>Przyjęty</th><th>Dojazd km</th><th>Kurs km</th><th>Min</th><th>Wypłata</th>
+        <th>Koszt</th><th>Zysk</th><th>zł/km</th><th>zł/h</th><th>Ocena</th></tr></thead>
+      <tbody id="rides"></tbody>
+    </table>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Czy kurs się opłaca?</h2>
+      <form id="offer" class="form">
+        <label for="o_payout">Kwota dla kierowcy, zł</label><input id="o_payout" type="number" step="0.01" min="0" required>
+        <label for="o_pkm">Dojazd, km</label><input id="o_pkm" type="number" step="0.1" min="0" required>
+        <label for="o_pmin">Dojazd, min</label><input id="o_pmin" type="number" step="1" min="0">
+        <label for="o_tkm">Kurs, km</label><input id="o_tkm" type="number" step="0.1" min="0" required>
+        <label for="o_tmin">Kurs, min</label><input id="o_tmin" type="number" step="1" min="0">
+        <span></span><button class="primary">Oceń</button>
+      </form>
+      <div id="offerResult" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <h2>Ustawienia kosztów i progów</h2>
+      <form id="settings" class="form"></form>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 2) => v == null ? "–" : Number(v).toLocaleString("pl-PL", { minimumFractionDigits: d, maximumFractionDigits: d });
+const GRADE = { green: "opłaca się", yellow: "na granicy", red: "nie opłaca się" };
+const PHASE = [["wolne", "Wolne (bez kursu)", "--s1"], ["dojazd", "Dojazd do klienta", "--s2"], ["kurs", "Z pasażerem", "--s3"]];
+const SETTINGS = [
+  ["fuel_l_per_100km", "Spalanie, l/100 km", 0.1], ["fuel_price", "Cena paliwa, zł/l", 0.01],
+  ["wear_per_km", "Zużycie auta, zł/km", 0.01],
+  ["green_per_km", "Zielony od, zł/km", 0.05], ["red_per_km", "Czerwony poniżej, zł/km", 0.05],
+  ["green_per_h", "Zielony od, zł/h", 1], ["red_per_h", "Czerwony poniżej, zł/h", 1],
+];
+
+function token() { return localStorage.getItem("ut_token") || ""; }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "Authorization": "Bearer " + token(), "Content-Type": "application/json" } });
+  if (r.status === 401) { showLogin(true); throw new Error("Zły token"); }
+  const data = await r.json();
+  if (!r.ok) throw new Error(Array.isArray(data.detail) ? data.detail.map(d => d.msg || d).join("; ") : data.detail);
+  return data;
+}
+
+function showLogin(on) {
+  $("login").classList.toggle("hidden", !on);
+  $("range").classList.toggle("hidden", on);
+}
+
+function badge(g) { return g ? `<span class="badge ${g}">${GRADE[g]}</span>` : "–"; }
+
+function setRange(days) {
+  const to = new Date(), from = new Date();
+  from.setDate(to.getDate() - days + 1);
+  $("to").value = to.toISOString().slice(0, 10);
+  $("from").value = from.toISOString().slice(0, 10);
+  load();
+}
+
+function tip(e, html) {
+  const t = $("tip");
+  if (!html) { t.style.display = "none"; return; }
+  t.innerHTML = html; t.style.display = "block";
+  t.style.left = Math.min(e.clientX + 12, innerWidth - t.offsetWidth - 8) + "px";
+  t.style.top = (e.clientY - t.offsetHeight - 12) + "px";
+}
+
+function renderTiles(t) {
+  const tiles = [
+    ["Zysk", fmt(t.profit) + " zł", true], ["Zysk na godzinę", fmt(t.profit_per_hour) + " zł/h", true],
+    ["Zysk na km", fmt(t.profit_per_km) + " zł/km", true],
+    ["Przychód", fmt(t.revenue) + " zł"], ["Koszty", fmt(t.cost) + " zł"],
+    ["Kursy", t.rides + (t.cancelled ? ` <span class="muted" style="font-size:14px">(+${t.cancelled} anul.)</span>` : "")],
+    ["Godziny online", fmt(t.hours, 1)], ["Kilometry", fmt(t.km_total, 1)],
+    ["Puste km", fmt(t.empty_km_share * 100, 0) + "%"],
+  ];
+  $("tiles").innerHTML = tiles.map(([l, v, hero]) =>
+    `<div class="card tile${hero ? " hero" : ""}"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
+}
+
+function renderChart(daily) {
+  const chart = $("chart"), labels = $("xlabels");
+  $("chartEmpty").classList.toggle("hidden", daily.length > 0);
+  chart.classList.toggle("hidden", !daily.length); labels.classList.toggle("hidden", !daily.length);
+  if (!daily.length) return;
+  const max = Math.max(0, ...daily.map(d => d.profit)), min = Math.min(0, ...daily.map(d => d.profit));
+  const span = (max - min) || 1, zero = max / span * 100;
+  chart.innerHTML = `<div class="zero" style="top:${zero}%"></div>` + daily.map((d, i) => {
+    const h = Math.abs(d.profit) / span * 100;
+    const pos = d.profit >= 0;
+    const style = pos ? `bottom:${100 - zero}%;height:${h}%` : `top:${zero}%;height:${h}%`;
+    return `<div class="col" data-i="${i}"><div class="bar ${pos ? "pos" : "neg"}" style="${style}"></div></div>`;
+  }).join("");
+  const every = Math.ceil(daily.length / 10);
+  labels.innerHTML = daily.map((d, i) => `<span>${i % every ? "" : d.day.slice(5).split("-").reverse().join(".")}</span>`).join("");
+  chart.querySelectorAll(".col").forEach(c => {
+    const d = daily[c.dataset.i];
+    c.onmousemove = (e) => tip(e, `<b>${d.day}</b><br>zysk ${fmt(d.profit)} zł<br>przychód ${fmt(d.revenue)} zł · koszt ${fmt(d.cost)} zł<br>${fmt(d.km, 1)} km · ${fmt(d.hours, 1)} h`);
+    c.onmouseleave = (e) => tip(e, null);
+  });
+}
+
+function renderStack(t) {
+  const total = t.km_total || 1;
+  $("stack").innerHTML = PHASE.map(([k, l, c]) =>
+    `<div style="flex:${t.km[k] / total};background:var(${c})" title="${l}: ${fmt(t.km[k], 1)} km"></div>`).join("");
+  $("legend").innerHTML = PHASE.map(([k, l, c]) =>
+    `<span><i style="background:var(${c})"></i>${l}: <b>${fmt(t.km[k], 1)} km</b> (${fmt(t.km[k] / total * 100, 0)}%)</span>`).join("");
+}
+
+function renderRides(shifts) {
+  const rows = shifts.flatMap(s => s.rides).reverse();
+  $("rides").innerHTML = rows.length ? rows.map(r => r.cancelled
+    ? `<tr class="muted"><td>${r.accepted_at.replace("T", " ").slice(0, 16)}</td><td>${fmt(r.km_dojazd, 1)}</td><td colspan="8">anulowany</td></tr>`
+    : `<tr><td>${r.accepted_at.replace("T", " ").slice(0, 16)}</td><td>${fmt(r.km_dojazd, 1)}</td><td>${fmt(r.km_kurs, 1)}</td>
+       <td>${fmt(r.minutes, 0)}</td><td>${fmt(r.payout)}</td><td>${fmt(r.cost)}</td><td>${fmt(r.profit)}</td>
+       <td>${fmt(r.per_km)}</td><td>${fmt(r.per_hour, 0)}</td><td>${badge(r.grade)}</td></tr>`).join("")
+    : `<tr><td colspan="10" class="muted">Brak kursów.</td></tr>`;
+}
+
+async function load() {
+  $("msg").textContent = "";
+  try {
+    const d = await api(`/api/stats?from=${$("from").value}&to=${$("to").value}`);
+    renderTiles(d.totals); renderChart(d.daily); renderStack(d.totals); renderRides(d.shifts);
+  } catch (e) { $("msg").textContent = e.message; }
+}
+
+async function loadSettings() {
+  const s = await api("/api/settings");
+  $("settings").innerHTML = SETTINGS.map(([k, l, step]) =>
+    `<label for="set_${k}">${l}</label><input id="set_${k}" name="${k}" type="number" step="${step}" min="0" value="${s[k]}">`).join("")
+    + `<span></span><button class="primary">Zapisz</button>`;
+}
+
+$("settings").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(SETTINGS.map(([k]) => [k, parseFloat($("set_" + k).value)]));
+  try { await api("/api/settings", { method: "PUT", body: JSON.stringify(body) }); $("msg").textContent = ""; load(); }
+  catch (err) { $("msg").textContent = err.message; }
+};
+
+$("offer").onsubmit = async (e) => {
+  e.preventDefault();
+  const num = (id) => $(id).value === "" ? null : parseFloat($(id).value);
+  try {
+    const r = await api("/api/offer/check", { method: "POST", body: JSON.stringify({
+      payout: num("o_payout"), pickup_km: num("o_pkm"), trip_km: num("o_tkm"), pickup_min: num("o_pmin"), trip_min: num("o_tmin") }) });
+    $("offerResult").innerHTML = `${badge(r.grade)}
+      <p>Zysk <b>${fmt(r.profit)} zł</b> (koszt ${fmt(r.cost)} zł za ${fmt(r.km, 1)} km, dojazd liczony w obie strony)<br>
+      ${fmt(r.per_km)} zł/km${r.per_hour != null ? ` · ${fmt(r.per_hour, 0)} zł/h` : ""}</p>`;
+  } catch (err) { $("offerResult").innerHTML = `<span class="red">${err.message}</span>`; }
+};
+
+$("saveToken").onclick = async () => {
+  localStorage.setItem("ut_token", $("token").value.trim());
+  try { await loadSettings(); showLogin(false); setRange(7); } catch (e) { $("msg").textContent = e.message; }
+};
+$("logout").onclick = () => { localStorage.removeItem("ut_token"); showLogin(true); };
+document.querySelectorAll("[data-days]").forEach(b => b.onclick = () => setRange(+b.dataset.days));
+$("from").onchange = load; $("to").onchange = load;
+
+if (token()) { showLogin(false); loadSettings().then(() => setRange(7)).catch(() => {}); }
+else { showLogin(true); }
+</script>
+</body>
+</html>
